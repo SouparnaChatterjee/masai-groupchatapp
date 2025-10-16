@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Group Chat</title>
+  <style>
+    body { font-family: Arial; display: flex; gap: 20px; }
+    #chat { flex: 2; border: 1px solid #ccc; padding: 10px; height: 400px; overflow-y: auto; }
+    #users { flex: 1; border: 1px solid #ccc; padding: 10px; }
+  </style>
+</head>
+<body>
+  <div>
+    <h3>Online Users</h3>
+    <ul id="online-users"></ul>
+  </div>
+
+  <div>
+    <h3>Group Chat</h3>
+    <div id="chat"></div>
+    <input id="message" placeholder="Type a message..."/>
+    <button onclick="sendMessage()">Send</button>
+    <button onclick="sendAdminMessage()">Admin Msg</button>
+    <button onclick="disconnectUser()">Disconnect</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let username = prompt("Enter your username:");
+    socket.emit('register', username);
+
+    const chatDiv = document.getElementById('chat');
+    const usersList = document.getElementById('online-users');
+
+    socket.on('chatMessage', (data) => {
+      const p = document.createElement('p');
+      p.textContent = `${data.user}: ${data.message}`;
+      chatDiv.appendChild(p);
+    });
+
+    socket.on('chatHistory', (history) => {
+      history.forEach(msg => {
+        const p = document.createElement('p');
+        p.textContent = `${msg.user}: ${msg.message}`;
+        chatDiv.appendChild(p);
+      });
+    });
+
+    socket.on('onlineUsers', (users) => {
+      usersList.innerHTML = '';
+      users.forEach(u => {
+        const li = document.createElement('li');
+        li.textContent = u;
+        usersList.appendChild(li);
+      });
+    });
+
+    function sendMessage() {
+      const msg = document.getElementById('message').value;
+      socket.emit('chatMessage', { user: username, message: msg });
+      document.getElementById('message').value = '';
+    }
+
+    function sendAdminMessage() {
+      const msg = prompt("Admin message:");
+      socket.emit('adminMessage', msg);
+    }
+
+    function disconnectUser() {
+      socket.disconnect();
+    }
+  </script>
+</body>
+</html>
